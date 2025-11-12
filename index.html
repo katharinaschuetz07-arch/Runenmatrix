@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Runen-Orakel – Älteres Futhark</title>
+<style>
+    body {
+        background-color: #f9f4e7;
+        color: #3b2f2f;
+        font-family: "Segoe UI", Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-start;
+        text-align: center;
+        margin: 0;
+        padding: 20px;
+    }
+    .container {
+        background-color: #fffaf0;
+        border: 2px solid #d4b483;
+        border-radius: 12px;
+        padding: 25px 30px;
+        box-shadow: 0 0 15px rgba(0,0,0,0.1);
+        position: relative;
+        width: 95%;
+        max-width: 500px;
+    }
+    h1 {
+        font-size: 2.4em;
+        margin-bottom: 0.2em;
+        color: #5a4635;
+    }
+    h2 {
+        font-size: 1em;
+        margin-top: 0;
+        font-weight: normal;
+        color: #7a6651;
+    }
+    select, input {
+        font-size: 1em;
+        padding: 8px;
+        margin: 6px;
+        border: 1px solid #c5a46d;
+        border-radius: 5px;
+        text-align: center;
+    }
+    .rune-symbol {
+        font-size: 6em;
+        margin-top: 8px;
+        color: #5a4635;
+    }
+    .rune-mini {
+        position: absolute;
+        bottom: 10px;
+        right: 15px;
+        font-size: 2em;
+        color: rgba(90, 70, 53, 0.3);
+    }
+    .result {
+        margin-top: 8px;
+        line-height: 1.6;
+        font-size: 1em;
+    }
+    .old-name {
+        font-style: italic;
+        color: #6d563e;
+        margin: 6px 0;
+    }
+    .symbol-line {
+        margin-top: 12px;
+        font-size: 1.1em;
+        color: #7a6651;
+        letter-spacing: 2px;
+    }
+</style>
+</head>
+<body>
+    <div class="container">
+        <h1>Runen-Orakel</h1>
+        <h2>Älteres Futhark (24 Runen)</h2>
+
+        <p>Wähle eine Rune im Pulldown-Menü.<br>
+        Du kannst aber auch eine Zahl von 1 bis 24 eingeben.</p>
+
+        <div>
+            <label for="runeNumber">Rune wählen: </label>
+            <select id="runeNumber" onchange="showRuneByNumber()">
+                <option value="">– Rune auswählen –</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="runeInput">Zahl eingeben (1–24): </label>
+            <input type="number" id="runeInput" min="1" max="24" oninput="showRuneByInput()">
+        </div>
+
+        <div id="output" class="result"></div>
+        <div id="miniRune" class="rune-mini"></div>
+    </div>
+
+<script>
+const runes = [
+  { num:1, name:"Fehu", old:"Feoh", symbol:"ᚠ", meaning:"Wohlstand, Besitz, Vieh – steht für materiellen Reichtum und den Fluss der Energie." },
+  { num:2, name:"Uruz", old:"Ur", symbol:"ᚢ", meaning:"Kraft, Ausdauer, Gesundheit – Urkraft des Lebens, Stärke und Wandlung." },
+  { num:3, name:"Thurisaz", old:"Thurs", symbol:"ᚦ", meaning:"Riese, Dorn – Schutz und Abwehr, aber auch Herausforderung und Prüfung." },
+  { num:4, name:"Ansuz", old:"Os", symbol:"ᚨ", meaning:"Göttliche Inspiration, Kommunikation, Wissen – steht für Odin und Erkenntnis." },
+  { num:5, name:"Raidho", old:"Rad", symbol:"ᚱ", meaning:"Reise, Bewegung, Rhythmus – der richtige Weg, das Reisen im Einklang." },
+  { num:6, name:"Kenaz", old:"Cen", symbol:"ᚲ", meaning:"Fackel, Wissen, Erleuchtung – das innere Feuer, kreative Schöpfung." },
+  { num:7, name:"Gebo", old:"Gyfu", symbol:"ᚷ", meaning:"Geschenk, Verbindung – Ausgleich zwischen Geben und Nehmen, Partnerschaft." },
+  { num:8, name:"Wunjo", old:"Wynn", symbol:"ᚹ", meaning:"Freude, Zufriedenheit, Harmonie – Glück und innerer Frieden." },
+  { num:9, name:"Hagalaz", old:"Hægl", symbol:"ᚺ", meaning:"Hagel, Zerstörung, Neubeginn – unkontrollierbare Kräfte, Wandel." },
+  { num:10, name:"Nauthiz", old:"Nyd", symbol:"ᚾ", meaning:"Not, Mangel, Geduld – Überwindung von Hindernissen, Lernen durch Entbehrung." },
+  { num:11, name:"Isa", old:"Is", symbol:"ᛁ", meaning:"Eis, Stillstand, Konzentration – Geduld und Kontrolle, innere Ruhe." },
+  { num:12, name:"Jera", old:"Ger", symbol:"ᛃ", meaning:"Jahr, Ernte – natürliche Zyklen, Belohnung für Mühe und Geduld." },
+  { num:13, name:"Eihwaz", old:"Eoh", symbol:"ᛇ", meaning:"Eibe, Schutz, Transformation – Verbindung zwischen Leben und Tod." },
+  { num:14, name:"Perthro", old:"Peorð", symbol:"ᛈ", meaning:"Geheimnis, Schicksal – das Unbekannte, Zufall, weibliche Intuition." },
+  { num:15, name:"Algiz", old:"Eolh", symbol:"ᛉ", meaning:"Schutz, Instinkt, Spiritualität – Verbindung zu höheren Kräften." },
+  { num:16, name:"Sowilo", old:"Sigel", symbol:"ᛋ", meaning:"Sonne, Erfolg, Lebensenergie – Klarheit, Sieg und Erleuchtung." },
+  { num:17, name:"Tiwaz", old:"Tir", symbol:"ᛏ", meaning:"Ehre, Gerechtigkeit, Mut – steht für den Gott Tyr und aufopfernden Kampf." },
+  { num:18, name:"Berkano", old:"Beorc", symbol:"ᛒ", meaning:"Birke, Geburt, Wachstum – weibliche Energie, Heilung, Neubeginn." },
+  { num:19, name:"Ehwaz", old:"Eh", symbol:"ᛖ", meaning:"Pferd, Vertrauen, Bewegung – Zusammenarbeit, Loyalität, Fortschritt." },
+  { num:20, name:"Mannaz", old:"Mann", symbol:"ᛗ", meaning:"Mensch, Selbst, Gemeinschaft – Bewusstsein und das Gleichgewicht des Ichs." },
+  { num:21, name:"Laguz", old:"Lagu", symbol:"ᛚ", meaning:"Wasser, Intuition, Fluss – emotionale Tiefe und innere Führung." },
+  { num:22, name:"Ingwaz", old:"Ing", symbol:"ᛝ", meaning:"Samen, Fruchtbarkeit, Potenzial – Ruhe vor der Erneuerung, schöpferische Kraft." },
+  { num:23, name:"Dagaz", old:"Daeg", symbol:"ᛞ", meaning:"Tag, Erwachen, Transformation – Erleuchtung, Neubeginn, Klarheit." },
+  { num:24, name:"Othala", old:"Ethel", symbol:"ᛟ", meaning:"Erbe, Heimat, Familie – Tradition, spirituelles und materielles Erbe." }
+];
+
+const numberSelect = document.getElementById("runeNumber");
+runes.forEach(r => {
+  const option = document.createElement("option");
+  option.value = r.num;
+  option.textContent = `${r.num} – ${r.name}`;
+  numberSelect.appendChild(option);
+});
+
+function showRune(rune) {
+  const out = document.getElementById("output");
+  const mini = document.getElementById("miniRune");
+  out.innerHTML = `
+    <div class="rune-symbol">${rune.symbol}</div>
+    <div><strong>${rune.name} – ${rune.num}</strong></div>
+    <div class="old-name">${rune.old}</div>
+    <div>${rune.meaning}</div>
+    <div class="symbol-line">Symbol: ${rune.symbol}</div>
+  `;
+  mini.textContent = rune.symbol;
+}
+
+function showRuneByNumber() {
+  const val = parseInt(document.getElementById("runeNumber").value);
+  const rune = runes.find(r => r.num === val);
+  if (rune) showRune(rune);
+}
+
+function showRuneByInput() {
+  const val = parseInt(document.getElementById("runeInput").value);
+  const rune = runes.find(r => r.num === val);
+  if (rune) showRune(rune);
+}
+</script>
+</body>
+</html>
